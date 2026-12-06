@@ -250,7 +250,7 @@ jobs:
 
       - name: Hassfest
         if: steps.plan.outputs.publish == 'true'
-        uses: home-assistant/actions/hassfest@86d4564712fa02543c808e3a693dd04f9d3f8361 # master
+        uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master
 
       - name: Build and verify exact release assets
         if: steps.plan.outputs.publish == 'true'
@@ -295,7 +295,7 @@ jobs:
 
       - name: Publish stable release
         if: steps.plan.outputs.publish == 'true'
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         with:
           tag_name: ${{ steps.plan.outputs.tag }}
           name: EMBi ${{ steps.plan.outputs.version }}
