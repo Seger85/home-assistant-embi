@@ -4,6 +4,12 @@
 
 No unreleased product changes.
 
+## [1.2.4] - 2026-12-07
+
+- Wartungsupdate auf Basis aller geprüften Änderungen seit v1.2.3.
+- Die einzelnen Änderungen stehen in den verknüpften Pull Requests auf GitHub.
+- Bestehende Player, Sensoren und Einstellungen werden beim Update beibehalten.
+
 ## [1.2.3] - 2026-11-06
 
 - Wartungsupdate auf Basis aller geprüften Änderungen seit v1.2.2.
