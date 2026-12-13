@@ -155,7 +155,16 @@ def test_dependabot_runs_on_day_six_and_repairs_before_validated_merge() -> None
     assert 'cronjob: "15 3 6 * *"' in dependabot
     assert dependabot.count("open-pull-requests-limit: 10") == 2
     assert dependabot.count("rebase-strategy: auto") == 2
-    assert "pull_request_target:" in automerge
+    assert "pull_request_target:" not in automerge
+    assert "workflow_run:" in automerge
+    assert 'workflows: ["Quality"]' in automerge
+    assert "types: [completed]" in automerge
+    assert "github.event.workflow_run.event == 'pull_request'" in automerge
+    assert "github.event.workflow_run.head_repository.full_name == github.repository" in automerge
+    assert "github.event.workflow_run.conclusion == 'success'" in automerge
+    assert '"${head_sha}" == "${VALIDATED_HEAD}"' in automerge
+    assert ".head.repo.full_name == .base.repo.full_name" in automerge
+    assert '.state == "open" and .draft == false and .head.sha == $sha' in automerge
     assert 'cron: "23 5 * * *"' in automerge
     assert "dependabot[bot]" in automerge
     assert '--arg owner "${GITHUB_REPOSITORY_OWNER}"' in automerge

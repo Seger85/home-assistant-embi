@@ -219,7 +219,14 @@ def main() -> None:
         dependabot.count("rebase-strategy: auto") == 2,
         "Dependabot rebase strategy differs",
     )
-    require("pull_request_target:" in automerge, "Dependabot merge trigger missing")
+    require(
+        "workflow_run:" in automerge
+        and 'workflows: ["Quality"]' in automerge
+        and "github.event.workflow_run.head_repository.full_name == github.repository" in automerge
+        and '"${head_sha}" == "${VALIDATED_HEAD}"' in automerge
+        and "pull_request_target:" not in automerge,
+        "trusted validation completion trigger missing",
+    )
     require('cron: "23 5 * * *"' in automerge, "daily autonomous recovery missing")
     require(
         '--arg owner "${GITHUB_REPOSITORY_OWNER}"' in automerge
