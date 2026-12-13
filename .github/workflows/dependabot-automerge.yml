@@ -1,12 +1,12 @@
 name: Autonomous pull request merge
 
 on:
-  pull_request_target:
-    types:
-      - opened
-      - synchronize
-      - reopened
-      - ready_for_review
+  workflow_run:
+    workflows: ["Quality"]
+    types: [completed]
+    branches:
+      - "dependabot/**"
+      - "release/automatic-v*"
   workflow_dispatch:
     inputs:
       pr_number:
@@ -28,12 +28,18 @@ permissions:
 jobs:
   merge:
     name: Repair and merge validated autonomous updates
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
       EVENT_NAME: ${{ github.event_name }}
-      REQUESTED_PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number || '' }}
+      REQUESTED_PR_NUMBER: ${{ inputs.pr_number || '' }}
+      VALIDATED_HEAD: ${{ github.event.workflow_run.head_sha || '' }}
     steps:
       - name: Repair, validate and squash-merge
         shell: bash
@@ -150,6 +156,10 @@ jobs:
 
             head_ref="$(jq -r '.head.ref' <<<"${pr}")"
             head_sha="$(jq -r '.head.sha' <<<"${pr}")"
+            # A completion can only merge the same revision that triggered it.
+            if [[ "${EVENT_NAME}" == "workflow_run" ]]; then
+              [[ "${VALIDATED_HEAD}" =~ ^[0-9a-f]{40}$ && "${head_sha}" == "${VALIDATED_HEAD}" ]] || return 0
+            fi
             title="$(jq -r '.title' <<<"${pr}")"
             marker="<!-- embi-autonomous-repair:${head_sha} -->"
             if jq -e --arg marker "${marker}" '(.body // "") | contains($marker)'               <<<"${pr}" >/dev/null; then
@@ -157,7 +167,7 @@ jobs:
             fi
 
             wait_seconds=0
-            if [[ -n "${REQUESTED_PR_NUMBER}" ]]; then
+            if [[ -n "${REQUESTED_PR_NUMBER}" || "${EVENT_NAME}" == "workflow_run" ]]; then
               wait_seconds=3000
             fi
             deadline=$((SECONDS + wait_seconds))
@@ -216,6 +226,16 @@ jobs:
                   gh workflow run release.yml --repo "${GITHUB_REPOSITORY}" --ref main
                 fi
                 return 0
+              fi
+
+              # Completion events only observe checks and merge. Repair or
+              # dispatch stays with the scheduled and explicitly requested runs.
+              if [[ "${EVENT_NAME}" == "workflow_run" ]]; then
+                if (( failed == 1 || SECONDS >= deadline )); then
+                  return 0
+                fi
+                sleep 20
+                continue
               fi
 
               if (( missing == 1 && validation_dispatched == 0 )); then

@@ -8,11 +8,17 @@ Seven maintained workflows cover development and releases:
 | `test-artifact.yml` | Build and verify an installable test package |
 | `hacs.yml` | HACS validation |
 | `hassfest.yml` | Home Assistant integration validation |
-| `dependabot-automerge.yml` | Validate dependency updates before merging |
+| `dependabot-automerge.yml` | Merge validated dependency and release updates |
 | `release.yml` | Prepare, publish and verify versioned releases; resume incomplete releases |
 | `repository-hygiene.yml` | Remove completed run history for retired workflows |
 
 GitHub also manages Dependabot update and dependency-graph workflows. These dynamic workflows are retained.
+
+## Automatic merge and publication
+
+When Quality finishes successfully on a pull request from this repository, the merge workflow checks the current head against the completed run. It accepts only non-draft Dependabot updates and owner-created release branches targeting main. Quality, Test package, HACS validation and Hassfest must all succeed for the same commit. The completion path never builds the pull request or runs its repair code.
+
+Daily recovery and manual dispatch handle missing checks and bounded repairs. A release merge dispatches the publisher on main. The daily publisher can resume an incomplete tag. General tests and the Home Assistant tests run in separate Python environments. A failed check blocks publication.
 
 ## Retired workflow history
 
